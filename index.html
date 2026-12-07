@@ -8,12 +8,12 @@ form{width:min(360px,88vw);padding:30px 28px;border-radius:14px;background:rgba(
 h1{font-size:20px;margin:0 0 4px}p{margin:0 0 18px;color:#aab6c0;font-size:13px}
 input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:8px;border:1px solid #33424e;background:#0f161b;color:#fff;font-size:16px}
 button{margin-top:12px;width:100%;padding:11px;border:0;border-radius:8px;background:#f0a02c;color:#141a1f;font-weight:600;font-size:15px;cursor:pointer}
-button:disabled{opacity:.6;cursor:wait}#m{min-height:20px;margin-top:10px;font-size:13px;color:#aab6c0}#m.e{color:#ff8a7a}
+button:disabled{opacity:.6;cursor:wait}button.alt{background:transparent;color:#f0a02c;border:1px solid #f0a02c;font-weight:500;font-size:14px}#m{min-height:20px;margin-top:10px;font-size:13px;color:#aab6c0}#m.e{color:#ff8a7a}
 .bar{height:4px;background:#26323b;border-radius:2px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#f0a02c;transition:width .2s}
 </style></head><body><div class="w"><form id="f" autocomplete="off">
 <h1>BJ-10 · Pont Djonou</h1><p>Maquette 3D interactive · accès protégé</p>
 <input id="pw" type="password" placeholder="Mot de passe" aria-label="Mot de passe" autofocus>
-<button id="go">Ouvrir la maquette</button><div class="bar"><i id="b"></i></div><div id="m"></div>
+<button id="go">Ouvrir la maquette</button><button id="jeu" type="button" class="alt">Jouer au jeu (sans charger la maquette)</button><div class="bar"><i id="b"></i></div><div id="m"></div>
 </form></div>
 <script>
 (()=>{
@@ -35,6 +35,7 @@ async function openApp(pw){
   document.open(); document.write(html); document.close(); }
 async function go(pw){ $('go').disabled=true; $('m').className=''; try{ await openApp(pw); }catch(e){ $('m').textContent=e.message||String(e); $('m').className='e'; $('go').disabled=false; $('b').style.width='0'; try{ sessionStorage.removeItem('bj10_pw'); }catch(_){} if(e.pw){ $('pw').select(); } } }
 $('f').onsubmit=(e)=>{ e.preventDefault(); const pw=$('pw').value; if(pw) go(pw); };
+$('jeu').onclick=()=>{ const pw=$('pw').value; if(pw){ try{ sessionStorage.setItem('bj10_pw',pw); }catch(e){} } location.href='jeu/'; };
 let s=null; try{ s=sessionStorage.getItem('bj10_pw'); }catch(e){} if(s) go(s);
 })();
 </script></body></html>
