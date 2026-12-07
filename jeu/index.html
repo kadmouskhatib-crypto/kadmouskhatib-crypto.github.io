@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#0b1014"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><title>BJ-10 · Pont Djonou — le jeu</title>
+<style>
+html,body{margin:0;height:100%;background:#0c1115;color:#e8edf1;font:15px/1.4 "Segoe UI",Arial,sans-serif}
+.w{min-height:100%;display:flex;align-items:center;justify-content:center;background:radial-gradient(1200px 700px at 30% 20%,#1d2a33,#0c1115)}
+form{width:min(360px,88vw);padding:30px 28px;border-radius:14px;background:rgba(22,30,37,.92);box-shadow:0 20px 60px rgba(0,0,0,.45);border-left:5px solid #f0a02c}
+h1{font-size:20px;margin:0 0 4px}p{margin:0 0 18px;color:#aab6c0;font-size:13px}
+input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:8px;border:1px solid #33424e;background:#0f161b;color:#fff;font-size:16px}
+button{margin-top:12px;width:100%;padding:11px;border:0;border-radius:8px;background:#f0a02c;color:#141a1f;font-weight:600;font-size:15px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}#m{min-height:20px;margin-top:10px;font-size:13px;color:#aab6c0}#m.e{color:#ff8a7a}
+.bar{height:4px;background:#26323b;border-radius:2px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#f0a02c;transition:width .2s}
+</style></head><body><div class="w"><form id="f" autocomplete="off">
+<h1>BJ-10 · Pont Djonou</h1><p>Le jeu · accès protégé</p>
+<input id="pw" type="password" placeholder="Mot de passe" aria-label="Mot de passe" autofocus>
+<button id="go">Jouer</button><div class="bar"><i id="b"></i></div><div id="m"></div>
+</form></div>
+<script>
+(()=>{
+const $=(i)=>document.getElementById(i);let data=null;
+async function load(){ if(data) return data; const r=await fetch('app.bin',{cache:'no-cache'}); if(!r.ok) throw new Error('fichier introuvable');
+  const n=+r.headers.get('content-length')||0, rd=r.body.getReader(), parts=[]; let got=0;
+  for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); got+=value.length; if(n) $('b').style.width=(got/n*80).toFixed(1)+'%'; $('m').textContent='Téléchargement… '+(got/1e6).toFixed(1)+' Mo'; }
+  const u=new Uint8Array(got); let o=0; for(const p of parts){u.set(p,o);o+=p.length;} return data=u; }
+async function openApp(pw){
+  const u=await load(); if(String.fromCharCode(...u.subarray(0,4))!=='BJ10') throw new Error('fichier invalide');
+  const it=new DataView(u.buffer).getUint32(4), salt=u.subarray(8,24), iv=u.subarray(24,36), ct=u.subarray(36);
+  $('m').textContent='Vérification du mot de passe…'; $('b').style.width='85%';
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']); window.__gk=key;
+  let plain; try{ plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct); }catch(e){ const x=new Error('Mot de passe incorrect'); x.pw=1; throw x; }
+  $('m').textContent='Ouverture du jeu…'; $('b').style.width='95%';
+  const html=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  try{ sessionStorage.setItem('bj10_pw',pw); }catch(e){}   // same password as the maquette tab: asked once per browser tab
+  document.open(); document.write(html); document.close(); }
+async function go(pw){ $('go').disabled=true; $('m').className=''; try{ await openApp(pw); }catch(e){ $('m').textContent=e.message||String(e); $('m').className='e'; $('go').disabled=false; $('b').style.width='0'; try{ sessionStorage.removeItem('bj10_pw'); }catch(_){} if(e.pw){ $('pw').select(); } } }
+$('f').onsubmit=(e)=>{ e.preventDefault(); const pw=$('pw').value; if(pw) go(pw); };
+let s=null; try{ s=sessionStorage.getItem('bj10_pw'); }catch(e){} if(s) go(s);
+})();
+</script></body></html>
